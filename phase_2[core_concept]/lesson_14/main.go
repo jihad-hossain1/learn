@@ -130,6 +130,8 @@ func dynamicJSON() {
 	fmt.Println("Product Name:", data["name"])
 }
 
+
+
 func main() {
 	fmt.Println("<Lesson 14>")
 	// marshalJSON()
