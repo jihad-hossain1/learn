@@ -58,7 +58,7 @@ func strconvPKG() {
 
 }
 
-func mathOperation() {
+func mathPKG() {
 	fmt.Println(math.Abs(-25.6))
 	fmt.Println(math.Ceil(10.3))
 	fmt.Println(math.Floor(10.9))
@@ -196,7 +196,7 @@ func main() {
 	// formatString()
 	// stringsPKG()
 	// strconvPKG()
-	// mathOperation()
+	// mathPKG()
 	// timePackage()
 	// parseDateString()
 	// addSubtractTime()
