@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"net/http"
 )
 
 type Product struct {
@@ -130,11 +131,86 @@ func dynamicJSON() {
 	fmt.Println("Product Name:", data["name"])
 }
 
+func prettyJSONOutput() {
+	product := ProductTag{
+		ID:      11,
+		Name:    "Jackfruit",
+		Price:   120.89,
+		InStock: true,
+	}
+
+	jsonData, err := json.MarshalIndent(product, "", " ")
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+
+	fmt.Println(string(jsonData))
+
+}
+
+type ProductFromApi struct {
+	ID    int     `json:"id"`
+	Name  string  `json:"name"`
+	Price float64 `json:"price"`
+}
+
+type ApiResponse struct {
+	Success bool   `json:"success"`
+	Message string `json:"message"`
+	Data    any    `json:"data,omitempty"`
+}
+
+func practicalApiResponse() {
+	product := ProductFromApi{
+		ID:    111,
+		Name:  "Potato",
+		Price: 20.99,
+	}
+
+	response := ApiResponse{
+		Success: true,
+		Message: "Product created successfully",
+		Data:    product,
+	}
+
+	jsonData, err := json.MarshalIndent(response, "", " ")
+	if err != nil {
+		fmt.Println("Error:", err)
+		return
+	}
+
+	fmt.Println(string(jsonData))
+}
+
+func getProduct(w http.ResponseWriter, r *http.Request) {
+	product := ProductTag{
+		ID:    203,
+		Name:  "Laptop",
+		Price: 75000.56,
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+
+	err := json.NewEncoder(w).Encode(product)
+	if err != nil {
+		http.Error(w, "JSON encoding failed", http.StatusInternalServerError)
+		return
+	}
+}
+
+func JSONwithFilesAndHTTP() {
+	// getProduct()
+}
+
 func main() {
 	fmt.Println("<Lesson 14>")
 	// marshalJSON()
 	// structTagJSON()
 	// jsonToStruct()
 	// arraySliceJSON()
-	dynamicJSON()
+	// dynamicJSON()
+	// prettyJSONOutput()
+	// practicalApiResponse()
+	JSONwithFilesAndHTTP()
 }
