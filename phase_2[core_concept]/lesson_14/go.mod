@@ -1,3 +1,3 @@
-module example.com/go-lang
+module example.com/json
 
-go 1.25.10
+go 1.27.1

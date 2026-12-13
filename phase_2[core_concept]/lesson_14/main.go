@@ -203,6 +203,86 @@ func JSONwithFilesAndHTTP() {
 	// getProduct()
 }
 
+type Student struct {
+	ID int `json:"id"`
+	Name string `json:"name"`
+	Email string `json:"-"`
+	IsActive bool `json:"isActive"`
+}
+
+func ex1(){
+	student:= Student{
+		ID: 101,
+		Name: "ali hsn",
+		Email: "ali@gmail.com",
+		IsActive: true,
+	}
+
+	jsonData, err := json.Marshal(student)
+	if err!= nil {
+		fmt.Println("parse error:",err)
+		return
+	}
+
+	fmt.Println(string(jsonData))
+}
+
+type ExProduct struct {
+	ID int `json:"id"`
+	Name string `json:"name"`
+	Qty int `json:"quantity"`
+	Price float64 `json:"price"`
+}
+
+func ex2(){
+	jsonData := `{
+  			"id": 101,
+  			"name": "Keyboard",
+  			"price": 2500.90903409534,
+  			"quantity": 5
+    }` 
+
+	var response ExProduct
+
+	err := json.Unmarshal([]byte(jsonData),&response )
+	if err != nil {
+		fmt.Println("JSON parse error:",err)
+	}
+
+	fmt.Println("Product Name:",response.Name)
+	fmt.Printf("Product Price:%.2f\n",response.Price)
+
+}
+
+type ExApiRes struct {
+	Success bool `json:"success"`
+	Message string `json:"message"`
+	Data any `json:"data,omitempty`
+}
+
+func ex3(){
+	product := ExProduct{
+		ID: 201,
+		Name: "Mouse",
+		Price: 1000.99,
+		Qty: 2,
+	}
+
+	dataResponse := ExApiRes{
+		Success: true,
+		Message: "Data Retrive done",
+		Data: product,
+	}
+
+	response,err := json.Marshal(dataResponse)
+	if err != nil {
+		fmt.Println("JSON got error:",err)
+		return
+	}
+
+	fmt.Println(string(response))
+}
+
 func main() {
 	fmt.Println("<Lesson 14>")
 	// marshalJSON()
@@ -212,5 +292,8 @@ func main() {
 	// dynamicJSON()
 	// prettyJSONOutput()
 	// practicalApiResponse()
-	JSONwithFilesAndHTTP()
+	// JSONwithFilesAndHTTP()
+	// ex1()
+	// ex2()
+	ex3()
 }
