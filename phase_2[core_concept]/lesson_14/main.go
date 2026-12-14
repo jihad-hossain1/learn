@@ -283,6 +283,55 @@ func ex3(){
 	fmt.Println(string(response))
 }
 
+type CustomerInfo struct {
+	ID int `json:"id"`
+	Name string `json:"name"`
+	Address string `json:"address"`
+}
+
+type Order struct {
+	ID int `json:"id"`
+	CusInfo CustomerInfo `json:"cus_info"`
+	Products []ExProduct `json:"products"`
+	TotalAmount float64 `json:"total_amount"`
+}
+
+func ex4(){
+	products := []ExProduct{
+	{
+		ID: 301,
+		Name: "Laptop",
+		Qty: 4,
+		Price: 20000,
+	},
+	}
+
+	var total_amount float64
+
+	for _,val := range products{
+		total_amount = val.Price * float64(val.Qty)
+	}
+
+	order := Order{
+		ID: 233,
+		CusInfo: CustomerInfo{
+			ID: 101,
+			Name: "Xyx Customer.",
+			Address: "123 vip lane, dhaka, BD.",
+		},
+		Products: products,
+		TotalAmount: total_amount,
+	}
+
+	jsonData,err := json.Marshal(order)
+	if err != nil {
+		fmt.Println("JSON parse error:",err)
+		return
+	}
+
+	fmt.Println(string(jsonData))
+}
+
 func main() {
 	fmt.Println("<Lesson 14>")
 	// marshalJSON()
@@ -295,5 +344,6 @@ func main() {
 	// JSONwithFilesAndHTTP()
 	// ex1()
 	// ex2()
-	ex3()
+	// ex3()
+	ex4()
 }
