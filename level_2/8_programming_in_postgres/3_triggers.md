@@ -7,7 +7,7 @@
 1. Why ShopNest needs database triggers for **`updated_at`** and an **audit log** (no script or admin can forget them)
 2. The two-step PostgreSQL trigger model: **`RETURNS trigger` function** + **`CREATE TRIGGER`**
 3. **`BEFORE` vs `AFTER` triggers** — modifying `NEW`, skipping writes with `RETURN NULL`, and why audit logs belong in `AFTER`
-4. Automatic **`updated_at`** with **`WHEN (OLD IS DISTINCT FROM NEW)`** so no-op updates don't bump timestamps
+4. Automatic **`updated_at`** with **`WHEN (OLD IS DISTINCT FROM NEW)`** so no-op updates don't bump timestamps, and what to do on tables with **generated columns**, where that `WHEN` isn't allowed
 5. A reusable JSONB **`shop.audit_log`** (**migration 015**) using `TG_OP`, `TG_TABLE_NAME`, `to_jsonb(OLD)`/`to_jsonb(NEW)`, and passing the logged-in app user via **`SET LOCAL app.user_id`**
 6. **`FOR EACH ROW` vs `FOR EACH STATEMENT`** (and transition tables)
 7. Trigger traps: infinite recursion, forgetting `RETURN NEW`, alphabetical firing order, and keeping triggers fast and side-effect-free
@@ -38,13 +38,19 @@ CREATE TABLE shop.audit_log (
 CREATE INDEX audit_log_table_record_idx
     ON shop.audit_log (table_name, record_id, changed_at DESC);
 
--- 2. Reusable trigger function: auto-bump updated_at on real changes
+-- 2. Reusable trigger function: auto-bump updated_at on real changes.
+--    Trigger arguments (TG_ARGV) name generated columns to leave out of the
+--    no-op check: in a BEFORE trigger they are still NULL in NEW (section 2.1).
 CREATE OR REPLACE FUNCTION shop.set_updated_at()
 RETURNS trigger
 LANGUAGE plpgsql
 AS $$
+DECLARE
+    v_ignore text[] := coalesce(TG_ARGV, '{}');   -- TG_ARGV is NULL when there are no arguments
 BEGIN
-    NEW.updated_at := now();
+    IF to_jsonb(NEW) - v_ignore IS DISTINCT FROM to_jsonb(OLD) - v_ignore THEN
+        NEW.updated_at := now();
+    END IF;
     RETURN NEW;
 END;
 $$;
@@ -82,11 +88,12 @@ END;
 $$;
 
 -- 4. Attach updated_at triggers (BEFORE UPDATE, skipping no-op updates)
+--    products has a generated column (search_vec, Lesson 6.5), so it can't use
+--    WHEN (OLD IS DISTINCT FROM NEW); the function does the check instead (section 2.1).
 CREATE TRIGGER products_set_updated_at_trg
     BEFORE UPDATE ON shop.products
     FOR EACH ROW
-    WHEN (OLD IS DISTINCT FROM NEW)
-    EXECUTE FUNCTION shop.set_updated_at();
+    EXECUTE FUNCTION shop.set_updated_at('search_vec');
 
 CREATE TRIGGER orders_set_updated_at_trg
     BEFORE UPDATE ON shop.orders
@@ -145,6 +152,22 @@ Unlike some databases where the trigger body lives inside `CREATE TRIGGER`, Post
 2. **Attach it to one or more tables** with `CREATE TRIGGER`:
 
 ```sql
+CREATE TRIGGER orders_set_updated_at_trg
+    BEFORE UPDATE ON shop.orders
+    FOR EACH ROW
+    WHEN (OLD IS DISTINCT FROM NEW)
+    EXECUTE FUNCTION shop.set_updated_at();
+```
+
+Because the function is separate, **one** `shop.set_updated_at()` function serves `products`, `orders`, `customers`, and any future table!
+
+The optional **`WHEN (…)`** condition is checked **before** the function is even called. `OLD IS DISTINCT FROM NEW` compares the whole old and new rows, so an `UPDATE` that changes nothing (`SET status = status`) doesn't call the function at all, and `updated_at` stays put.
+
+### 2.1 Tables with generated columns
+
+Try the same `WHEN` on `products`:
+
+```sql
 CREATE TRIGGER products_set_updated_at_trg
     BEFORE UPDATE ON shop.products
     FOR EACH ROW
@@ -152,7 +175,31 @@ CREATE TRIGGER products_set_updated_at_trg
     EXECUTE FUNCTION shop.set_updated_at();
 ```
 
-Because the function is separate, **one** `shop.set_updated_at()` function serves `products`, `orders`, `customers`, and any future table!
+```
+ERROR:  BEFORE trigger's WHEN condition cannot reference NEW generated columns
+DETAIL:  A whole-row reference is used and the table contains generated columns.
+```
+
+`products` has the generated `search_vec` column from Lesson 6.5. Generated columns are computed **after** `BEFORE` triggers run, so inside a `BEFORE` trigger `NEW.search_vec` is still `NULL`. Comparing whole rows would always say "changed", and PostgreSQL refuses the `WHEN` rather than let it silently misbehave.
+
+That's why `shop.set_updated_at()` does the no-op check itself, comparing the rows as JSONB **without** the columns named in the trigger's arguments (`TG_ARGV`):
+
+```sql
+IF to_jsonb(NEW) - v_ignore IS DISTINCT FROM to_jsonb(OLD) - v_ignore THEN
+    NEW.updated_at := now();
+END IF;
+```
+
+and the `products` trigger passes the generated column's name:
+
+```sql
+CREATE TRIGGER products_set_updated_at_trg
+    BEFORE UPDATE ON shop.products
+    FOR EACH ROW
+    EXECUTE FUNCTION shop.set_updated_at('search_vec');
+```
+
+On `orders` and `customers` (no generated columns) the `WHEN` filters first, and the check inside the function simply agrees. If you add a generated column to a table later, add its name to that table's trigger arguments too.
 
 ---
 
@@ -214,7 +261,7 @@ ROLLBACK;
 
 Look how clean that is:
 - The real price change automatically updated `updated_at` AND wrote one audit row showing `12.50 → 14.00` by `admin:sadia`.
-- The no-op `UPDATE` didn't fire `products_set_updated_at_trg` (thanks to `WHEN (OLD IS DISTINCT FROM NEW)`) and didn't write a noisy duplicate row into `audit_log` (thanks to `IF OLD IS NOT DISTINCT FROM NEW THEN RETURN NULL;`).
+- The no-op `UPDATE` didn't bump `updated_at` (`shop.set_updated_at()` found no difference outside `search_vec`, section 2.1) and didn't write a noisy duplicate row into `audit_log` (thanks to `IF OLD IS NOT DISTINCT FROM NEW THEN RETURN NULL;` in the `AFTER` trigger, where generated columns are already computed).
 - If someone runs an `UPDATE` directly in `psql` without setting `app.user_id`, `current_setting('app.user_id', true)` returns `NULL` (the second argument `true` means "return NULL instead of throwing an error if the setting doesn't exist"), so `coalesce(...)` falls back to `current_user` (e.g., `shopnest_app` or `postgres`).
 
 ---
@@ -266,7 +313,8 @@ Now `shop.audit_log` is **append-only**: inserts succeed, while `UPDATE`, `DELET
 | Putting an `UPDATE same_table` inside an `AFTER UPDATE` trigger | `ERROR: stack depth limit exceeded` (infinite recursion) | Modify `NEW.col := ...` in a **`BEFORE`** trigger instead |
 | Auditing in a `BEFORE` trigger | Logs changes that later fail constraints or get altered by another trigger | Always put audit logging in an **`AFTER`** trigger |
 | Calling `current_setting('app.user_id')` without `, true` | `ERROR: unrecognized configuration parameter "app.user_id"` for psql users | Always pass `true`: `current_setting('app.user_id', true)` |
-| Triggering `updated_at` without `WHEN (OLD IS DISTINCT FROM NEW)` | No-op updates falsely bump `updated_at` and clutter `audit_log` | Add `WHEN (OLD IS DISTINCT FROM NEW)` |
+| Triggering `updated_at` without a no-op check | No-op updates falsely bump `updated_at` and clutter `audit_log` | Add `WHEN (OLD IS DISTINCT FROM NEW)`, or check inside the function on tables with generated columns |
+| `WHEN (OLD IS DISTINCT FROM NEW)` on a table with a generated column | `ERROR: BEFORE trigger's WHEN condition cannot reference NEW generated columns` | Compare `to_jsonb(NEW) - 'col'` with `to_jsonb(OLD) - 'col'` inside the function (section 2.1) |
 | Expecting `audit_log` to keep rows when a transaction rolls back | Audit row disappears on `ROLLBACK` | Triggers share the outer transaction (that's usually what you want — rolled-back changes didn't happen!) |
 | Heavy logic / `REFRESH MATERIALIZED VIEW` inside a row trigger | Bulk updates become 100× slower | Keep triggers tiny; offload heavy work to async jobs or `LISTEN/NOTIFY` |
 
@@ -415,7 +463,7 @@ ROLLBACK;
 - PostgreSQL triggers have two parts: a reusable **`RETURNS trigger` function** and a **`CREATE TRIGGER`** binding it to a table.
 - **`BEFORE`** triggers can modify `NEW` (always `RETURN NEW;`) or cancel a write (`RETURN NULL;`) — ideal for **`updated_at`** and input normalization.
 - **`AFTER`** triggers run once constraints have passed (`RETURN NULL;`) — ideal for **`shop.audit_log`**.
-- Use **`WHEN (OLD IS DISTINCT FROM NEW)`** so no-op updates don't bump `updated_at` or spam `audit_log`.
+- Use **`WHEN (OLD IS DISTINCT FROM NEW)`** so no-op updates don't bump `updated_at` or spam `audit_log`. On tables with **generated columns** (like `products.search_vec`) that `WHEN` is refused, so compare the rows inside the function, leaving the generated columns out.
 - Pass the real application user into triggers with **`SET LOCAL app.user_id = '...'`** and read it safely with **`current_setting('app.user_id', true)`**.
 - Keep triggers tiny, fast, and purely in-DB — never run `UPDATE same_table` inside an `AFTER UPDATE` trigger or call external APIs from a trigger.
 - New in the schema: **migration 015** (`shop.audit_log`, `shop.set_updated_at()`, `shop.log_audit()`, and triggers on `products`, `orders`, `customers`). Add `shop.audit_log` to `TRUNCATE` in `seeds/001_seed_core.sql`.
