@@ -2,8 +2,10 @@ package main
 
 import (
 	"bufio"
+	"encoding/json"
 	"fmt"
 	"os"
+	"path/filepath"
 )
 
 func fileCreate() {
@@ -170,6 +172,79 @@ func removeDirectory() {
 	contentWithDirRemove()
 }
 
+func filePath(){
+	path := filepath.Join(
+		"uploads",
+		"products",
+		"laptop.png",
+	)
+
+	fmt.Println("full path:", path)
+	fmt.Println("directory:",filepath.Dir(path))
+	fmt.Println("filename:",filepath.Base(path))
+	fmt.Println("extension:",filepath.Ext(path))
+	// useful functions
+	fmt.Println(filepath.Abs(path))
+	fmt.Println(filepath.Clean(path))
+	fmt.Println(filepath.IsAbs(path))
+}
+
+type Product struct {
+	ID int `json:"id"`
+	Name string `json:"name"`
+	Price float64 `json:"price"`
+}
+
+func workingWithJSON(){
+	products := []Product{
+		{ID: 1, Name: "Laptop", Price: 75000},
+		{ID: 2, Name: "Keyboard", Price: 2500},
+		{ID: 3, Name: "Mouse", Price: 800},
+	}
+
+	// convert to json
+	jsonData, err := json.MarshalIndent(products,""," ")
+	if err != nil {
+		fmt.Println("JSON error:",err)
+		return
+	}
+
+	// save JSON into a file
+	err = os.WriteFile("products.json",jsonData,0644)
+	if err != nil {
+		fmt.Println("Write error:",err)
+		return
+	}
+
+	fmt.Println("Products saved sucs.")
+
+	// read the json file
+	fileData, err := os.ReadFile("products.json")
+	if err != nil {
+		fmt.Println("Read error:", err)
+		return
+	}
+
+	// convert json into go data
+	var loadedProducts []Product
+
+	err = json.Unmarshal(fileData,&loadedProducts)
+	if err != nil {
+		fmt.Println("Decode error:",err)
+		return
+	}
+
+	// display products
+	for _, product := range loadedProducts{
+		fmt.Printf(
+			"%d | %s | %.2f BDT\n",
+			product.ID,
+			product.Name,
+			product.Price,
+		)
+	}
+}
+
 func osPKG() {
 	// fileCreate()
 	// writeFile()
@@ -179,7 +254,9 @@ func osPKG() {
 	// directory()
 	// fileInfo()
 	// removeFile()
-	removeDirectory()
+	// removeDirectory()
+	// filePath()
+	workingWithJSON()
 }
 
 func main() {
