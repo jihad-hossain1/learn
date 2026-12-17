@@ -38,6 +38,7 @@ First, here's the file you'll rely on for the rest of the course. Create `seeds/
 --   psql -h localhost -U shopnest_app -d shopnest_dev -v ON_ERROR_STOP=1 -1 -f seeds/001_seed_core.sql
 
 -- Reset (dev only!). List the tables together because products references categories.
+-- (Lesson 3.2 adds shop.orders to this list. Every new table that references these must be added too.)
 TRUNCATE shop.products, shop.customers, shop.categories RESTART IDENTITY;
 
 -- ---------------------------------------------------------------
