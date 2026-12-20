@@ -4,7 +4,7 @@
 
 ## What you'll learn
 
-1. **Composite (multi-column) indexes:** the **leftmost-prefix** rule, **Equality → Sort / Range** column ordering, and spotting redundant single-column indexes
+1. **Composite (multi-column) indexes:** the **leftmost-prefix** rule (and PostgreSQL 18's **skip scan** exception), **Equality → Sort / Range** column ordering, and spotting redundant single-column indexes
 2. **Partial indexes (`WHERE …`):** indexing *only* `status = 'pending'` orders — **98% smaller**, zero write overhead on delivered orders, plus partial **unique** indexes
 3. **Expression (functional) indexes:** making `WHERE lower(email) = ...` use an index, and the `IMMUTABLE` requirement
 4. Verifying every index with `EXPLAIN (ANALYZE, BUFFERS)` and `pg_relation_size()`
@@ -67,7 +67,7 @@ An index on `(A, B, C)` can serve queries filtering on:
 - ✅ `(A)`
 - ✅ `(A, B)`
 - ✅ `(A, B, C)`
-- ❌ `(B)` alone or `(C)` alone (just like you can't use a phone book sorted by `(last_name, first_name)` to look up everyone named "Rahim" without reading the whole book!)
+- ❌ `(B)` alone or `(C)` alone (just like you can't use a phone book sorted by `(last_name, first_name)` to look up everyone named "Rahim" without reading the whole book!). PostgreSQL 18 has an exception when `A` has few distinct values: see *skip scan* below.
 
 Verify this on `orders_bench_cust_placed_idx (customer_id, placed_at DESC)`:
 
@@ -83,6 +83,52 @@ SELECT count(*) FROM lab.orders_bench
 WHERE  placed_at >= timestamptz '2026-07-01 00:00+00';
 -- Seq Scan on orders_bench  (11.179 ms, 1,783 buffers)
 ```
+
+#### PostgreSQL 18: skip scan
+
+PostgreSQL 18 added **skip scan** for B-tree indexes: for a condition on a later column only, it can search the index **once per distinct value of the leading column**, skipping from one value to the next, instead of reading the whole index or table. Whether that's cheaper depends on **how many distinct values the leading column has**.
+
+With `customer_id` first (20,000 customers), the planner doesn't skip, even for a single day. The second query above is still a sequential scan on PostgreSQL 18.7 (11.6 ms, 1,783 buffers), and so is this one:
+
+```sql
+EXPLAIN (ANALYZE, BUFFERS, COSTS OFF)
+SELECT count(*) FROM lab.orders_bench
+WHERE  placed_at >= '2026-07-01 00:00+00' AND placed_at < '2026-07-02 00:00+00';
+-- Parallel Seq Scan on orders_bench  (9.2 ms, 1,783 buffers)
+```
+
+With a leading column that has **few** values, such as `status` (5 values), the same query uses the composite index:
+
+```sql
+CREATE INDEX orders_bench_status_placed_idx ON lab.orders_bench (status, placed_at);
+ANALYZE lab.orders_bench;
+
+EXPLAIN (ANALYZE, BUFFERS, COSTS OFF)
+SELECT count(*) FROM lab.orders_bench
+WHERE  placed_at >= '2026-07-01 00:00+00' AND placed_at < '2026-07-02 00:00+00';
+```
+
+```
+ Aggregate (actual time=0.439..0.440 rows=1.00 loops=1)
+   Buffers: shared hit=30 read=22
+   ->  Bitmap Heap Scan on orders_bench (actual time=0.303..0.386 rows=960.00 loops=1)
+         Recheck Cond: ((placed_at >= '2026-07-01 00:00:00+00'::timestamp with time zone) AND (placed_at < '2026-07-02 00:00:00+00'::timestamp with time zone))
+         Heap Blocks: exact=10
+         ->  Bitmap Index Scan on orders_bench_status_placed_idx (actual time=0.288..0.289 rows=960.00 loops=1)
+               Index Cond: ((placed_at >= '2026-07-01 00:00:00+00'::timestamp with time zone) AND (placed_at < '2026-07-02 00:00:00+00'::timestamp with time zone))
+               Index Searches: 11
+               Buffers: shared hit=20 read=22
+ Execution Time: 0.459 ms
+```
+
+The `Index Cond` lists only `placed_at`, and **`Index Searches: 11`** shows the skipping: 11 descents of the index for the 5 status values, instead of 1. That took **0.46 ms and 52 buffers**, against 9.2 ms for the sequential scan. An index of its own is still better:
+
+```sql
+CREATE INDEX orders_bench_placed_idx ON lab.orders_bench (placed_at);
+-- the same query: Index Only Scan using orders_bench_placed_idx, Index Searches: 1, 17 buffers, 0.30 ms
+```
+
+So the leftmost-prefix rule still decides how you **design** indexes. Skip scan is a bonus for queries you didn't design for, when the leading column has few distinct values. `Index Searches` in `EXPLAIN ANALYZE` (new in PostgreSQL 18) tells you whether it happened. (Drop the two lab indexes again, `DROP INDEX lab.orders_bench_status_placed_idx, lab.orders_bench_placed_idx;`, so the rest of this lesson's plans match.)
 
 > 💡 **Spotting redundant indexes:** Because `(customer_id, placed_at DESC)` already serves `WHERE customer_id = 42`, the standalone `orders_bench_customer_id_idx (customer_id)` from Lesson 9.1 is now **100% redundant**! Drop it (`DROP INDEX lab.orders_bench_customer_id_idx;`) so you don't pay double write and RAM costs.
 
@@ -267,7 +313,7 @@ CREATE INDEX products_material_idx
 |---|---|---|
 | Putting the range/sort column first in a composite index `(placed_at, customer_id)` | Scans way too many index entries for `WHERE customer_id = 42 AND placed_at >= ...` | Put **Equality** columns first, **Sort / Range** columns second |
 | Keeping `(customer_id)` after adding `(customer_id, placed_at DESC)` | Double write cost and wasted RAM | Drop the redundant leading-prefix index |
-| Expecting `(customer_id, placed_at)` to speed up `WHERE placed_at >= ...` alone | `Seq Scan` (leftmost-prefix rule violated) | Add a separate index on `(placed_at)` if you query by date alone |
+| Expecting `(customer_id, placed_at)` to speed up `WHERE placed_at >= ...` alone | `Seq Scan` (leftmost-prefix rule violated; PostgreSQL 18's skip scan only helps when the leading column has few distinct values, and 20,000 customers is too many) | Add a separate index on `(placed_at)` if you query by date alone |
 | Indexing a 3%-true status with a full index `(status, placed_at)` | 50× bigger index + write overhead on 97% of rows | Use a **partial index** `(placed_at) WHERE status = 'pending'` |
 | Querying a partial index with a bind parameter (`WHERE status = $1`) | Planner can't prove `$1 = 'pending'` and skips the partial index | Write the literal `WHERE status = 'pending'` in the query |
 | Indexing `date_trunc('day', timestamptz_col)` | `ERROR: functions in index expression must be marked IMMUTABLE` | Use a sargable range on `timestamptz_col`, or pin `AT TIME ZONE 'UTC'` |
@@ -379,6 +425,7 @@ CREATE INDEX orders_fulfillment_queue_idx
 ## Summary
 
 - **Composite indexes `(A, B)`** follow the **leftmost-prefix rule** (serve `A` and `A, B`, not `B` alone) and **Equality → Sort / Range** column ordering. Drop redundant leading-prefix indexes!
+- **PostgreSQL 18's skip scan** lets `(A, B)` serve a condition on `B` alone when `A` has **few** distinct values: `(status, placed_at)` answered a one-day query in 0.46 ms with 11 index searches, while `(customer_id, placed_at)` (20,000 customers) still meant a sequential scan. A dedicated `(placed_at)` index was faster still (0.30 ms): design indexes by the leftmost-prefix rule, and treat skip scan as a bonus.
 - **Partial indexes (`WHERE …`)** index only the hot subset of rows (like `status = 'pending'`), cutting index size by up to 98% and eliminating write overhead on all other rows. The query's `WHERE` must imply the index's `WHERE`.
 - **Expression indexes (`(lower(email))`)** index computed values so queries using that exact expression don't fall back to `Seq Scan`. The expression must be **`IMMUTABLE`**.
 - Always check sizes with `pg_size_pretty(pg_relation_size(...))` and verify plans with `EXPLAIN (ANALYZE, BUFFERS)`.
