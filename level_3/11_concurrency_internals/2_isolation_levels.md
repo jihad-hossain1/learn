@@ -339,7 +339,7 @@ A serialization failure isn't a bug in your SQL. It's PostgreSQL saying "I could
 - Retry the **entire** transaction from `BEGIN`, including the reads, because the decision must be made on **fresh** data. Re-running only the failed statement is wrong (and impossible: the transaction is aborted).
 - Retry **`40P01` (`deadlock_detected`, Lesson 11.4)** the same way.
 - Use a **small, jittered backoff** and a **maximum number of attempts**.
-- Keep **side effects outside** the transaction (Lesson 7.1, section 7.2). If you send the confirmation email inside the retried code, a retry sends it twice.
+- Keep **side effects outside** the transaction (Lesson 7.1, section 9.3). If you send the confirmation email inside the retried code, a retry sends it twice.
 - You **can't** retry from inside PL/pgSQL. The transaction is already aborted, so the loop must live in the **client** (or a procedure that commits, Lesson 8.2).
 
 ### A tested Node.js retry helper (`pg` driver)

@@ -424,7 +424,7 @@ ORDER  BY age(backend_xmin) DESC;
 
 `backend_xmin` is the oldest XID that session's snapshot still needs. The session at the top is the one holding back `VACUUM`. In production the usual culprits are:
 
-- an app connection left **`idle in transaction`** (a missing `COMMIT`, Lesson 7.1, section 8),
+- an app connection left **`idle in transaction`** (a missing `COMMIT`, Lesson 7.1, section 9.1),
 - a multi-hour analytics query or `pg_dump`,
 - an abandoned **replication slot** or **prepared transaction** (Lesson 11.6).
 
