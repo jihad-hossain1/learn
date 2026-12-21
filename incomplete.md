@@ -2,7 +2,7 @@
 
 Audit of the whole guide on 2026-12-20: every lesson in `0_contents.md`, checked for a missing file, the standard parts (level line, "What you'll learn", common mistakes, exercises, solutions, summary, "Next" link), the older writing style (em dashes, short lessons), and `EXPLAIN` output that wasn't produced by PostgreSQL 18 (PostgreSQL 18 prints `rows=5.00`, older versions `rows=5`).
 
-**Summary:** 1 lesson missing, 17 lessons to regenerate, 60 lessons fine (including 7.1 and 7.2, regenerated on 2026-12-20).
+**Summary:** 1 lesson missing, 14 lessons to regenerate, 63 lessons fine (including 7.1 and 7.2, regenerated on 2026-12-20, and 7.3, 8.1 and 8.2, regenerated on 2026-12-21).
 
 ---
 
@@ -26,9 +26,6 @@ Regenerate one at a time with **"start lesson X.Y"**. Each must keep the migrati
 
 | Lesson | File | Lines | Em dashes | Adds | Problem |
 |---|---|---|---|---|---|
-| **7.3** | `level_2/7_transactions_data_integrity/3_views_materialized_views.md` | 490 | 11 | migration **012** (`012_reporting_views.sql`) | No measured numbers |
-| **8.1** | `level_2/8_programming_in_postgres/1_functions_sql_plpgsql.md` | 552 | 16 | migration **013** (`013_pricing_functions.sql`) | 4 result tables, 3 measurements |
-| **8.2** | `level_2/8_programming_in_postgres/2_procedures.md` | 438 | 10 | migration **014** (`014_order_archiving.sql`) | No measured numbers |
 | **8.3** | `level_2/8_programming_in_postgres/3_triggers.md` | 471 | 18 | migration **015** (`015_triggers_and_audit_log.sql`) | 1 result table |
 | **8.4** | `level_2/8_programming_in_postgres/4_error_handling_plpgsql.md` | 489 | 16 | migration **016** (`016_payment_processing.sql`) | 3 result tables, 1 measurement |
 
@@ -59,7 +56,7 @@ Regenerate one at a time with **"start lesson X.Y"**. Each must keep the migrati
 
 ## 3. Fine
 
-All other lessons: 1.1–1.4, 2.1–2.6, 3.1–3.5, 4.1–4.4, 5.1–5.5, 6.1–6.4, **7.1–7.2** (regenerated), 11.1–11.7, 12.1–12.4, 13.1–13.4, 14.1–14.5, 15.1–15.4, 16.1–16.5, 17.1–17.3.
+All other lessons: 1.1–1.4, 2.1–2.6, 3.1–3.5, 4.1–4.4, 5.1–5.5, 6.1–6.4, **7.1–7.3, 8.1–8.2** (regenerated), 11.1–11.7, 12.1–12.4, 13.1–13.4, 14.1–14.5, 15.1–15.4, 16.1–16.5, 17.1–17.3.
 
 Two looked incomplete to the automatic check and aren't:
 
@@ -74,8 +71,10 @@ Two looked incomplete to the automatic check and aren't:
 |---|---|
 | 7.1 Transactions & ACID | ✅ Regenerated 2026-12-20 |
 | 7.2 UPSERT & `MERGE` | ✅ Regenerated 2026-12-20 |
-| 7.3 Views & materialized views | ⏳ Next |
-| 8.1–8.4 | ⏳ |
+| 7.3 Views & materialized views | ✅ Regenerated 2026-12-21 |
+| 8.1 Functions | ✅ Regenerated 2026-12-21 |
+| 8.2 Procedures | ✅ Regenerated 2026-12-21 |
+| 8.3–8.4 | ⏳ Next (8.3) |
 | 10.1–10.5 | ⏳ |
 | 9.1–9.5 | ⏳ |
 | 6.5 Full-text search | ⏳ |
