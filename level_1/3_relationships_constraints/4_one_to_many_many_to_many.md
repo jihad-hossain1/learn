@@ -504,7 +504,7 @@ RETURNING total_amount;                                                -- 74.99
 COMMIT;   -- (or ROLLBACK to keep the seed data clean)
 ```
 
-**Both changes in one transaction**, so nobody ever sees the new item with the old total. Lesson 8.3 moves this into a **trigger** so it can't be forgotten. Lesson 3.5 discusses when denormalizing is worth it.
+**Both changes in one transaction**, so nobody ever sees the new item with the old total. Lesson 8.3 tries a **trigger** for this, and shows why ShopNest keeps it in the transaction. Lesson 3.5 discusses when denormalizing is worth it.
 
 ---
 

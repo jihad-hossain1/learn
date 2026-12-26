@@ -902,7 +902,7 @@ SELECT name, price, searched_for FROM shop.search_catalog('cermaic mug', 3);   -
 SELECT count(*) AS similar_without_embeddings FROM shop.similar_products(1);
 SELECT count(*) AS pickup_points_near FROM shop.pickup_points_near(90.4125, 23.8103);
 
--- The payment webhook (SECURITY DEFINER, Lesson 8.4): the shopper context isn't needed
+-- The payment webhook (Lesson 8.4, SECURITY DEFINER since 13.1): the shopper context isn't needed
 SELECT outcome, detail_msg
 FROM   shop.process_payment_result(:order_1, 32.50, 'captured', 'pi_smoke_171');
 

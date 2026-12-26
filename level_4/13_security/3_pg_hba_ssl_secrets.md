@@ -1091,6 +1091,13 @@ services:
       - "127.0.0.1:5432:5432"                                # was "5432:5432"
     volumes:
       - shopnest_pgdata:/var/lib/postgresql
+    command:                                                 # unchanged, from Lesson 10.5
+      - -c
+      - shared_preload_libraries=pg_stat_statements
+      - -c
+      - pg_stat_statements.track=all
+      - -c
+      - track_io_timing=on
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres"]
       interval: 5s

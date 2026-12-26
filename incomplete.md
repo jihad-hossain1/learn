@@ -2,7 +2,7 @@
 
 Audit of the whole guide on 2026-12-20: every lesson in `0_contents.md`, checked for a missing file, the standard parts (level line, "What you'll learn", common mistakes, exercises, solutions, summary, "Next" link), the older writing style (em dashes, short lessons), and `EXPLAIN` output that wasn't produced by PostgreSQL 18 (PostgreSQL 18 prints `rows=5.00`, older versions `rows=5`).
 
-**Summary:** 1 lesson missing, 14 lessons to regenerate, 63 lessons fine (including 7.1 and 7.2, regenerated on 2026-12-20, and 7.3, 8.1 and 8.2, regenerated on 2026-12-21).
+**Summary:** 1 lesson missing, 7 lessons to regenerate, 70 lessons fine (including 7.1 and 7.2, regenerated on 2026-12-20, 7.3, 8.1 and 8.2, regenerated on 2026-12-21, and 8.3, 8.4 and 10.1–10.5, regenerated on 2026-12-26).
 
 ---
 
@@ -24,20 +24,11 @@ Regenerate one at a time with **"start lesson X.Y"**. Each must keep the migrati
 
 ### Priority 1: little or no real output
 
-| Lesson | File | Lines | Em dashes | Adds | Problem |
-|---|---|---|---|---|---|
-| **8.3** | `level_2/8_programming_in_postgres/3_triggers.md` | 471 | 18 | migration **015** (`015_triggers_and_audit_log.sql`) | 1 result table |
-| **8.4** | `level_2/8_programming_in_postgres/4_error_handling_plpgsql.md` | 489 | 16 | migration **016** (`016_payment_processing.sql`) | 3 result tables, 1 measurement |
+Done (8.3 and 8.4 regenerated on 2026-12-26).
 
 ### Priority 2: the thinnest performance lessons
 
-| Lesson | File | Lines | Em dashes | Old-format plans | Problem |
-|---|---|---|---|---|---|
-| **10.1** | `level_3/10_query_optimization/1_explain_analyze.md` | 361 | 15 | 16 | Plans not from PostgreSQL 18 |
-| **10.2** | `level_3/10_query_optimization/2_scan_and_join_strategies.md` | 237 | 12 | 4 | Very short; few plans |
-| **10.3** | `level_3/10_query_optimization/3_statistics_planner.md` | 232 | 12 | 2 | Shortest lesson in the guide |
-| **10.4** | `level_3/10_query_optimization/4_rewriting_slow_queries.md` | 289 | 13 | 4 | Short |
-| **10.5** | `level_3/10_query_optimization/5_pg_stat_statements.md` | 250 | 5 | 0 | Short; commands use `docker`, not `podman` |
+Done (10.1–10.5 regenerated on 2026-12-26).
 
 ### Priority 3: real data, older format
 
@@ -56,7 +47,7 @@ Regenerate one at a time with **"start lesson X.Y"**. Each must keep the migrati
 
 ## 3. Fine
 
-All other lessons: 1.1–1.4, 2.1–2.6, 3.1–3.5, 4.1–4.4, 5.1–5.5, 6.1–6.4, **7.1–7.3, 8.1–8.2** (regenerated), 11.1–11.7, 12.1–12.4, 13.1–13.4, 14.1–14.5, 15.1–15.4, 16.1–16.5, 17.1–17.3.
+All other lessons: 1.1–1.4, 2.1–2.6, 3.1–3.5, 4.1–4.4, 5.1–5.5, 6.1–6.4, **7.1–7.3, 8.1–8.4, 10.1–10.5** (regenerated), 11.1–11.7, 12.1–12.4, 13.1–13.4, 14.1–14.5, 15.1–15.4, 16.1–16.5, 17.1–17.3.
 
 Two looked incomplete to the automatic check and aren't:
 
@@ -74,8 +65,13 @@ Two looked incomplete to the automatic check and aren't:
 | 7.3 Views & materialized views | ✅ Regenerated 2026-12-21 |
 | 8.1 Functions | ✅ Regenerated 2026-12-21 |
 | 8.2 Procedures | ✅ Regenerated 2026-12-21 |
-| 8.3–8.4 | ⏳ Next (8.3) |
-| 10.1–10.5 | ⏳ |
-| 9.1–9.5 | ⏳ |
+| 8.3 Triggers | ✅ Regenerated 2026-12-26 |
+| 8.4 Error handling | ✅ Regenerated 2026-12-26 (migration 016's function body rewritten: redeliveries were rejected; same signature and outcomes) |
+| 10.1 `EXPLAIN ANALYZE` | ✅ Regenerated 2026-12-26 (lab tables unchanged) |
+| 10.2 Scan & join strategies | ✅ Regenerated 2026-12-26 (adds two indexes, drops them in its section 6) |
+| 10.3 Statistics & planner | ✅ Regenerated 2026-12-26 (cleans up everything it creates, section 10) |
+| 10.4 Rewriting slow queries | ✅ Regenerated 2026-12-26 (adds `opt_orders_placed_id_idx`, kept for 10.5) |
+| 10.5 `pg_stat_statements` | ✅ Regenerated 2026-12-26 (adds a `command:` block to `compose.yaml`, carried into 13.3 and 15.1; still drops `lab` at the end) |
+| 9.1–9.5 | ⏳ Next (9.1) |
 | 6.5 Full-text search | ⏳ |
 | 5.6 String & regex | ❌ Missing: write new |

@@ -1016,7 +1016,7 @@ ROLLBACK;
 
 `SET search_path = shop, pg_temp` applies while the function runs. Listing `pg_temp` **last** keeps the temporary schema from going first. The other safe style is `SET search_path = ''` with every name schema-qualified in the body.
 
-**The rule: every `SECURITY DEFINER` function gets a `SET search_path`.** Lessons 8.4 and 13.1 follow it. Migration 013's three functions are all `SECURITY INVOKER` (`prosecdef = f` in `pg_proc`), so they can't be abused this way, and their unqualified-name risk is only to their own callers. Two costs of a `SET` clause: the function is no longer inlined (section 4.3), and it can't be used as a plain expression in an index. Use `SECURITY DEFINER` only where a role really needs to do something it may not do directly, and keep those functions small.
+**The rule: every `SECURITY DEFINER` function gets a `SET search_path`.** Lesson 13.1 follows it (and Lesson 8.4's payment function schema-qualifies every name, so it keeps working when 13.1 makes it `SECURITY DEFINER`). Migration 013's three functions are all `SECURITY INVOKER` (`prosecdef = f` in `pg_proc`), so they can't be abused this way, and their unqualified-name risk is only to their own callers. Two costs of a `SET` clause: the function is no longer inlined (section 4.3), and it can't be used as a plain expression in an index. Use `SECURITY DEFINER` only where a role really needs to do something it may not do directly, and keep those functions small.
 
 ---
 

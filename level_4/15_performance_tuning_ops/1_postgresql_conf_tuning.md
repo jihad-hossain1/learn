@@ -357,7 +357,7 @@ With `EXPLAIN (ANALYZE)` at three `work_mem` values:
 | 64 MB | `external merge  Disk: 161368kB` | 5.0 s |
 | 1 GB | `quicksort  Memory: 391921kB` | 4.7 s |
 
-Sorting in memory needed **392 MB** and saved **10%**. The spill went to temp files that the OS cached, so it was cheap. Lesson 10.1's spills hurt more because there the data didn't fit, or the disk was slow. Measure before you assume a spill is the problem.
+Sorting in memory needed **392 MB** and saved **10%**. The spill went to temp files that the OS cached, so it was cheap. Lesson 10.1 saw the same with a 6 MB sort spill (no slower than in memory), while its hash join in 8 batches was 37 % slower. Measure before you assume a spill is the problem.
 
 ### 6.2 Twenty reports at once
 
@@ -694,6 +694,8 @@ services:
       - max_wal_size=4GB
       - -c
       - shared_preload_libraries=pg_stat_statements
+      - -c
+      - pg_stat_statements.track=all
       - -c
       - track_io_timing=on
       - -c
