@@ -58,29 +58,29 @@ Legend: ✅ done · ⭐ added (gap found in review) · ◐ optional / awareness 
 26. ⭐ Interface Design — "accept interfaces, return structs", small interfaces, define at the consumer ✅
     - **Phase 3 capstone:** refactor the inventory CLI behind a `Store` interface (memory + JSON-file implementations) with proper error wrapping
 
-## Phase 4 ─ Concurrency
-27. Goroutines — what they are, scheduler basics (G/M/P, light), `GOMAXPROCS`
-28. Synchronization — `sync.WaitGroup` (+ `wg.Go`), `Mutex`, `RWMutex`, `Once`, `sync/atomic`, `go run -race`
-29. Channels — unbuffered vs buffered, close, `range`, directional channels, ownership rules
-30. `select` — timeouts, `time.After`, `time.Ticker`, nil channels, non-blocking send/receive
-31. `context` — cancellation, deadlines, propagation, values (sparingly)
-32. Concurrency Patterns — worker pool, pipeline, fan-out/fan-in, `errgroup`, semaphore
-33. ⭐ Concurrency Bugs — deadlocks, goroutine leaks, data races, how to find them
+## Phase 4 ─ Concurrency ✅
+27. Goroutines — what they are, scheduler basics (G/M/P, light), `GOMAXPROCS` ✅
+28. Synchronization — `sync.WaitGroup` (+ `wg.Go`), `Mutex`, `RWMutex`, `Once`, `sync/atomic`, `go run -race` ✅
+29. Channels — unbuffered vs buffered, close, `range`, directional channels, ownership rules ✅
+30. `select` — timeouts, `time.After`, `time.Ticker`, nil channels, non-blocking send/receive ✅
+31. `context` — cancellation, deadlines, propagation, values (sparingly) ✅
+32. Concurrency Patterns — worker pool, pipeline, fan-out/fan-in, `errgroup`, semaphore ✅
+33. ⭐ Concurrency Bugs — deadlocks, goroutine leaks, data races, how to find them ✅
     - **Phase 4 capstone:** concurrent URL health checker (worker pool + context timeout + results summary)
 
-## Phase 5 ─ HTTP / REST API
-34. HTTP Fundamentals & `http.Client` — methods, status codes, headers, client timeouts (never use the default client without one)
-35. `net/http` Server — handlers, Go 1.22 `ServeMux` routing (`GET /products/{id}`, `r.PathValue`)
-36. JSON APIs Done Right — decode with `MaxBytesReader` + `DisallowUnknownFields`, validation, consistent error responses
-37. Middleware — logging, panic recovery, request ID, CORS, chaining
-38. Authentication — bcrypt password hashing, sessions vs JWT, auth middleware
-39. ⭐ Server Hardening — `http.Server` timeouts, graceful shutdown, request `context`
-40. ◐ Routers & Frameworks — chi / gin / echo compared; when the stdlib is enough (usually)
+## Phase 5 ─ HTTP / REST API ✅
+34. HTTP Fundamentals & `http.Client` — methods, status codes, headers, client timeouts (never use the default client without one) ✅
+35. `net/http` Server — handlers, Go 1.22 `ServeMux` routing (`GET /products/{id}`, `r.PathValue`) ✅
+36. JSON APIs Done Right — decode with `MaxBytesReader` + `DisallowUnknownFields`, validation, consistent error responses ✅
+37. Middleware — logging, panic recovery, request ID, CORS, chaining ✅
+38. Authentication — bcrypt password hashing, sessions vs JWT, auth middleware ✅
+39. ⭐ Server Hardening — `http.Server` timeouts, graceful shutdown, request `context` ✅
+40. ◐ Routers & Frameworks — chi / gin / echo compared; when the stdlib is enough (usually) ✅
     - **Phase 5 capstone:** Product/Order REST API (in-memory store from Phase 3)
 
 ## Phase 6 ─ Database + SQL
-41. `database/sql` + PostgreSQL (pgx driver, Podman container) — `Query`, `QueryRow`, `Exec`, scanning, NULL handling
-42. Connection Pool, Context & Safety — pool settings, timeouts, placeholders vs SQL injection
+41. `database/sql` + PostgreSQL (pgx driver, Podman container) — `Query`, `QueryRow`, `Exec`, scanning, NULL handling ✅
+42. Connection Pool, Context & Safety — pool settings, timeouts, placeholders vs SQL injection ✅
 43. Transactions — `BeginTx`, commit/rollback pattern, isolation levels in practice
 44. Migrations — goose or golang-migrate, up/down, migrations in CI
 45. ⭐ sqlc — type-safe Go generated from SQL (recommended default)
