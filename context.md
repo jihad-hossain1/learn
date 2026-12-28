@@ -83,7 +83,7 @@ Legend: ✅ done · ⭐ added (gap found in review) · ◐ optional / awareness 
 42. Connection Pool, Context & Safety — pool settings, timeouts, placeholders vs SQL injection ✅
 43. Transactions — `BeginTx`, commit/rollback pattern, isolation levels in practice ✅
 44. Migrations — goose or golang-migrate, up/down, migrations in CI ✅
-45. ⭐ sqlc — type-safe Go generated from SQL (recommended default)
+45. ⭐ sqlc — type-safe Go generated from SQL (recommended default) ✅
 46. ◐ GORM — what it gives, what it hides, trade-offs (overview, not a deep dive)
 47. Repository Layer — wiring the DB into the HTTP API, pagination, filtering
     - ◐ Redis caching (cache-aside) — optional extra
