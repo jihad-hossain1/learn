@@ -78,14 +78,14 @@ Legend: ✅ done · ⭐ added (gap found in review) · ◐ optional / awareness 
 40. ◐ Routers & Frameworks — chi / gin / echo compared; when the stdlib is enough (usually) ✅
     - **Phase 5 capstone:** Product/Order REST API (in-memory store from Phase 3)
 
-## Phase 6 ─ Database + SQL
+## Phase 6 ─ Database + SQL ✅
 41. `database/sql` + PostgreSQL (pgx driver, Podman container) — `Query`, `QueryRow`, `Exec`, scanning, NULL handling ✅
 42. Connection Pool, Context & Safety — pool settings, timeouts, placeholders vs SQL injection ✅
 43. Transactions — `BeginTx`, commit/rollback pattern, isolation levels in practice ✅
 44. Migrations — goose or golang-migrate, up/down, migrations in CI ✅
 45. ⭐ sqlc — type-safe Go generated from SQL (recommended default) ✅
-46. ◐ GORM — what it gives, what it hides, trade-offs (overview, not a deep dive)
-47. Repository Layer — wiring the DB into the HTTP API, pagination, filtering
+46. ◐ GORM — what it gives, what it hides, trade-offs (overview, not a deep dive) ✅
+47. Repository Layer — wiring the DB into the HTTP API, pagination, filtering ✅
     - ◐ Redis caching (cache-aside) — optional extra
     - **Phase 6 capstone:** the Phase 5 API on PostgreSQL
 
