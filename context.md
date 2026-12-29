@@ -91,7 +91,7 @@ Legend: ✅ done · ⭐ added (gap found in review) · ◐ optional / awareness 
 
 ## Phase 7 ─ Testing + Project Structure
 48. `testing` Basics — table-driven tests, subtests, `t.Helper`, `t.Cleanup`, coverage ✅
-49. Testing HTTP — `httptest.NewRecorder`, `httptest.NewServer`
+49. Testing HTTP — `httptest.NewRecorder`, `httptest.NewServer` ✅
 50. Fakes & Mocks via Interfaces — hand-written fakes first, testify optional
 51. ⭐ Integration Tests — real PostgreSQL (Podman / testcontainers-go), build tags
 52. Benchmarks & Fuzzing — `b.Loop`, `benchstat`, `go test -fuzz`
