@@ -100,7 +100,7 @@ Legend: ✅ done · ⭐ added (gap found in review) · ◐ optional / awareness 
     - **Phase 7 capstone:** API with ≥ 80% coverage on services + integration tests
 
 ## Phase 8 ─ Production Go
-55. Structured Logging — `log/slog`, levels, JSON handler, request-scoped attributes
+55. Structured Logging — `log/slog`, levels, JSON handler, request-scoped attributes ✅
 56. Configuration & Secrets — env vars, 12-factor, validation at startup
 57. Observability — health/readiness endpoints, Prometheus metrics, OpenTelemetry tracing
 58. Profiling — `net/http/pprof`, CPU/heap profiles, `runtime/trace`
