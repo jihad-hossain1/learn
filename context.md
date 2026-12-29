@@ -90,7 +90,7 @@ Legend: ✅ done · ⭐ added (gap found in review) · ◐ optional / awareness 
     - **Phase 6 capstone:** the Phase 5 API on PostgreSQL
 
 ## Phase 7 ─ Testing + Project Structure
-48. `testing` Basics — table-driven tests, subtests, `t.Helper`, `t.Cleanup`, coverage
+48. `testing` Basics — table-driven tests, subtests, `t.Helper`, `t.Cleanup`, coverage ✅
 49. Testing HTTP — `httptest.NewRecorder`, `httptest.NewServer`
 50. Fakes & Mocks via Interfaces — hand-written fakes first, testify optional
 51. ⭐ Integration Tests — real PostgreSQL (Podman / testcontainers-go), build tags
