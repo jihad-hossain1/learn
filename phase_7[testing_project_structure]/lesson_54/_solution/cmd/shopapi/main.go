@@ -1,0 +1,86 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"flag"
+	"fmt"
+	"log/slog"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+
+	"example.com/shop/internal/auth"
+	"example.com/shop/internal/httpapi"
+	"example.com/shop/internal/postgres"
+)
+
+func main() {
+	logger := slog.New(slog.NewTextHandler(os.Stderr, nil))
+	slog.SetDefault(logger)
+
+	cfg, err := loadConfig(os.Args[1:], os.Getenv)
+	if errors.Is(err, flag.ErrHelp) {
+		return // the flag package has already printed the help
+	}
+	if err != nil {
+		logger.Error("bad configuration", "error", err)
+		os.Exit(2)
+	}
+
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	context.AfterFunc(ctx, stop) // from now on, a second Ctrl+C kills the program
+
+	if err := run(ctx, cfg, logger); err != nil {
+		logger.Error("stopped with an error", "error", err)
+		os.Exit(1)
+	}
+}
+
+// run builds everything and connects it. This is the only function that
+// knows all packages.
+func run(ctx context.Context, cfg config, logger *slog.Logger) error {
+	pool, err := postgres.Open(ctx, cfg.databaseURL, cfg.dbConns)
+	if err != nil {
+		return err
+	}
+	defer pool.Close() // runs last, after the last request
+
+	migrator, err := postgres.NewMigrator(pool)
+	if err != nil {
+		return err
+	}
+	if cfg.migrate {
+		results, err := migrator.Up(ctx)
+		logger.Info("migrated", "applied", len(results))
+		return err
+	}
+	if pending, err := migrator.HasPending(ctx); err != nil {
+		return err
+	} else if pending {
+		return errors.New("the database is out of date: run 'shopapi migrate' first")
+	}
+
+	store := postgres.NewStore(pool)
+	users, err := auth.New(store, time.Now)
+	if err != nil {
+		return fmt.Errorf("prepare authentication: %w", err)
+	}
+	if cfg.adminEmail != "" {
+		_, err := users.Register(ctx, cfg.adminEmail, cfg.adminPassword, auth.RoleAdmin)
+		if err != nil && !errors.Is(err, auth.ErrEmailTaken) { // exists since the first start
+			return fmt.Errorf("create administrator: %w", err)
+		}
+	}
+
+	api := httpapi.New(httpapi.Deps{
+		Products: store,
+		Orders:   store,
+		Auth:     users,
+		Ping:     store.Ping,
+		Now:      time.Now,
+		Logger:   logger,
+	})
+	return api.Run(ctx, cfg.http)
+}

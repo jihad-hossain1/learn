@@ -1,0 +1,54 @@
+version: "2"
+
+run:
+  build-tags: [integration] # look at the database tests, too
+
+linters:
+  # on top of the default ones: errcheck, govet, ineffassign, staticcheck, unused
+  enable:
+    - depguard  # who may import whom
+    - errorlint # == and %v where errors.Is and %w belong
+    - modernize # old ways of writing that have a newer, shorter one
+  settings:
+    errcheck:
+      exclude-functions: # nothing useful can be done about these errors
+        - (*database/sql.Conn).Close
+        - (*database/sql.DB).Close
+        - (*database/sql.Tx).Rollback
+        - (io.ReadCloser).Close
+    depguard:
+      rules:
+        shop:
+          files: ["**/internal/shop/*.go"]
+          list-mode: strict # everything is forbidden, except:
+          allow: [$gostd]
+          deny:
+            - pkg: net/http
+              desc: the rules know nothing about HTTP
+            - pkg: database/sql
+              desc: the rules know nothing about SQL
+        auth:
+          files: ["**/internal/auth/*.go"]
+          deny:
+            - pkg: net/http
+              desc: auth knows nothing about HTTP
+            - pkg: database/sql
+              desc: use auth.Store
+            - pkg: example.com/shop/internal/postgres
+              desc: use auth.Store
+        httpapi:
+          files: ["**/internal/httpapi/*.go", "!$test"]
+          deny:
+            - pkg: example.com/shop/internal/postgres
+              desc: use the interfaces in stores.go
+            - pkg: github.com/jackc/pgx
+              desc: translate the error in internal/postgres
+
+formatters:
+  exclusions:
+    paths: ["^_"] # not our code: _start and _solution
+  enable:
+    - goimports
+  settings:
+    goimports:
+      local-prefixes: [example.com/shop] # our own packages in a group of their own

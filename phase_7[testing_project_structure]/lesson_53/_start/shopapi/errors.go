@@ -1,0 +1,81 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log/slog"
+	"net/http"
+)
+
+// statusClientClosed isn't an official status. Nginx made it popular, and it
+// only appears in our logs.
+const statusClientClosed = 499
+
+// APIError is the one format for every error this API sends.
+type APIError struct {
+	Status  int               `json:"-"`
+	Message string            `json:"error"`            // for people
+	Code    string            `json:"code"`             // for programs: never changes
+	Fields  map[string]string `json:"fields,omitempty"` // field name → problem
+}
+
+func (e *APIError) Error() string {
+	return fmt.Sprintf("%d %s: %s", e.Status, e.Code, e.Message)
+}
+
+func newError(status int, code, message string) *APIError {
+	return &APIError{Status: status, Code: code, Message: message}
+}
+
+// handler is a handler function that can return an error.
+type handler func(w http.ResponseWriter, r *http.Request) error
+
+func (h handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if err := h(w, r); err != nil {
+		writeError(w, r, err)
+	}
+}
+
+// writeError is the only place where errors become responses.
+func writeError(w http.ResponseWriter, r *http.Request, err error) {
+	var (
+		apiErr     *APIError
+		unknownErr *UnknownProductError
+		stockErr   *StockError
+	)
+	switch {
+	case errors.As(err, &apiErr): // already in the right form
+	case errors.Is(err, ErrNotFound):
+		apiErr = newError(http.StatusNotFound, "not_found", "no such product")
+	case errors.Is(err, ErrExists):
+		apiErr = newError(http.StatusConflict, "already_exists", "a product with this id already exists")
+	case errors.Is(err, ErrOrderNotFound):
+		apiErr = newError(http.StatusNotFound, "not_found", "no such order")
+	case errors.Is(err, ErrOrderStatus):
+		apiErr = newError(http.StatusConflict, "wrong_status", err.Error())
+	case errors.Is(err, ErrKeyReused):
+		apiErr = newError(http.StatusUnprocessableEntity, "key_reused", err.Error())
+	case errors.As(err, &unknownErr):
+		apiErr = invalid(lineFields(unknownErr.Lines, "productId"))
+	case errors.As(err, &stockErr):
+		apiErr = newError(http.StatusConflict, "not_enough_stock", "not enough in stock")
+		apiErr.Fields = lineFields(stockErr.Lines, "quantity")
+	case errors.Is(err, ErrEmailTaken):
+		apiErr = newError(http.StatusConflict, "email_taken", "this email is already registered")
+	case errors.Is(err, ErrBadLogin):
+		apiErr = newError(http.StatusUnauthorized, "bad_login", "wrong email or password")
+	case isInvalidText(err):
+		apiErr = newError(http.StatusBadRequest, "invalid_text", "the request contains characters that are not allowed")
+	case errors.Is(err, context.DeadlineExceeded): // our own time limit
+		apiErr = newError(http.StatusServiceUnavailable, "timeout", "this took too long, please try again")
+	case errors.Is(err, context.Canceled): // the client has gone, so nobody reads this
+		apiErr = newError(statusClientClosed, "client_closed", "client closed the request")
+	default:
+		slog.Error("handler failed", "id", requestID(r.Context()), "error", err) // details for us
+		apiErr = newError(http.StatusInternalServerError, "internal", "internal error")
+	}
+	if err := writeJSON(w, apiErr.Status, apiErr); err != nil {
+		slog.Error("write error response", "id", requestID(r.Context()), "error", err)
+	}
+}
